@@ -13,8 +13,6 @@ import {
 import cert from "./../../public/Images/cert.jpeg";
 import award from "./../../public/Images/award.jpeg";
 import chromebook from "./../../public/Images/chromebook.jpeg";
-import { title } from "process";
-import { li } from "framer-motion/client";
 
 export const PROJECTS = [
   {

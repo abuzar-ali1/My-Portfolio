@@ -1,212 +1,338 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  GraduationCap, Award, Code, Terminal, 
-  Calendar, MapPin, ExternalLink, ChevronRight,
-  Sparkles, CheckCircle2, Image as ImageIcon, X
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
+import {
+  ArrowUpRight,
+  Image as ImageIcon,
+  X,
 } from "lucide-react";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { TIMELINE } from "../Data/data";
 import { cn } from "@/lib/utils";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 15 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { 
-      delay: i * 0.05, 
-      duration: 0.4, 
-      ease: [0.16, 1, 0.3, 1] as [number, number, number, number] 
-    },
-  }),
+type Evidence = {
+  src: StaticImageData;
+  alt: string;
+  title: string;
 };
+
+const typeStyles = {
+  education: {
+    accent: "var(--acid)",
+    label: "text-[var(--acid)] border-[rgba(200,255,90,.24)] bg-[rgba(200,255,90,.08)]",
+    icon: "bg-[var(--acid)] text-[var(--ink)]",
+  },
+  certification: {
+    accent: "var(--cyan)",
+    label: "text-[var(--cyan)] border-[rgba(99,230,255,.24)] bg-[rgba(99,230,255,.08)]",
+    icon: "bg-[var(--cyan)] text-[var(--ink)]",
+  },
+  achievement: {
+    accent: "var(--violet)",
+    label: "text-[var(--violet)] border-[rgba(167,139,250,.28)] bg-[rgba(167,139,250,.09)]",
+    icon: "bg-[var(--violet)] text-[var(--ink)]",
+  },
+} as const;
+
 export default function Background() {
-  const [selectedImg, setSelectedImg] = useState<any>(null);
+  const [selectedEvidence, setSelectedEvidence] = useState<Evidence | null>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ["start 0.78", "end 0.32"],
+  });
+  const timelineProgress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 28,
+    mass: 0.35,
+  });
+
+  const closeLightbox = useCallback(() => setSelectedEvidence(null), []);
+
+  useEffect(() => {
+    if (!selectedEvidence) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const frame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeLightbox();
+      if (event.key === "Tab") {
+        event.preventDefault();
+        closeButtonRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus();
+    };
+  }, [closeLightbox, selectedEvidence]);
 
   return (
-    <section id="background" className="relative py-28 px-4 sm:px-6 lg:px-8 bg-[#FAFAFA] overflow-hidden">
-      
-      {/* ── Suble Background Grid ── */}
-      <div className="absolute inset-0 pointer-events-none">
-        <svg className="w-full h-full opacity-[0.02]" xmlns="http://www.w3.org/2000/svg">
-          <pattern id="bg-grid" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0077B5" strokeWidth="1" />
-          </pattern>
-          <rect width="100%" height="100%" fill="url(#bg-grid)" />
-        </svg>
-      </div>
+    <section
+      id="background"
+      aria-labelledby="background-title"
+      className="relative isolate overflow-hidden bg-[var(--ink)] py-24 sm:py-32"
+    >
+      <div className="grid-field pointer-events-none absolute inset-0 -z-20 opacity-60" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute -left-40 top-48 -z-10 h-96 w-96 rounded-full bg-[rgba(99,230,255,.08)] blur-[110px]"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -right-40 bottom-32 -z-10 h-[30rem] w-[30rem] rounded-full bg-[rgba(167,139,250,.08)] blur-[130px]"
+        aria-hidden="true"
+      />
 
-      <div className="relative z-10 max-w-7xl mx-auto">
-        
-        {/* ── Section Header ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mb-20 text-center md:text-left"
+      <div className="site-container">
+        <motion.header
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+          whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.35 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-16 grid gap-8 border-b border-white/10 pb-12 lg:mb-24 lg:grid-cols-[1fr_22rem] lg:items-end"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0077B5]/10 text-[#0077B5] mb-6">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className=" text-[10px] tracking-[0.2em] uppercase font-bold">
-              04 / development_history
-            </span>
+          <div>
+            <p className="eyebrow mb-6 text-[var(--cyan)]">04 / field notes</p>
+            <h2
+              id="background-title"
+              className="display-type max-w-4xl text-balance text-[clamp(3.15rem,8vw,7.25rem)] leading-[.84] text-[var(--white)]"
+            >
+              Built through
+              <span className="text-gradient block">practice.</span>
+            </h2>
           </div>
-          <h2 style={{"color" : '#030303'}} className="text-4xl sm:text-6xl font-bold tracking-tight leading-none mb-6">
-            Education &
-            <span className="block text-[#0077B5]">Recognition.</span>
-          </h2>
-          <p className="text-slate-500 max-w-lg text-lg leading-relaxed">
-            A chronological view of my academic foundation and the milestones 
-            that define my technical expertise.
+          <p className="text-pretty text-base leading-7 text-[var(--muted)] sm:text-lg">
+            A running log of the education, recognition, and hands-on milestones
+            shaping how I think and build.
           </p>
-        </motion.div>
+        </motion.header>
 
-        {/* ── The Unified Timeline ── */}
-        <div className="relative">
-          {/* Main Vertical Line */}
-          <div className="absolute left-[19px] md:left-[31px] top-4 bottom-0 w-px bg-slate-200" />
+        <div ref={timelineRef} className="relative">
+          <div
+            className="absolute bottom-0 left-[1.2rem] top-0 w-px bg-white/10 md:left-1/2"
+            aria-hidden="true"
+          />
+          <motion.div
+            className="absolute bottom-0 left-[1.2rem] top-0 w-px origin-top bg-gradient-to-b from-[var(--acid)] via-[var(--cyan)] to-[var(--violet)] md:left-1/2"
+            style={{ scaleY: shouldReduceMotion ? 1 : timelineProgress }}
+            aria-hidden="true"
+          />
 
-          <div className="space-y-12">
-            {TIMELINE.map((item, i) => {
-              const isEdu = item.type === "education";
-              const isCert = item.type === "certification";
-              const isAward = item.type === "achievement";
+          <div className="space-y-10 md:space-y-16">
+            {TIMELINE.map((item, index) => {
+              const itemType = item.type as keyof typeof typeStyles;
+              const style = typeStyles[itemType];
+              const isLeft = index % 2 === 0;
 
               return (
-                <motion.div
-                  key={item.title}
-                  custom={i}
-                  variants={fadeUp}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                  className="relative pl-12 md:pl-20 group"
+                <motion.article
+                  key={`${item.year}-${item.title}`}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 42, x: isLeft ? -18 : 18 }}
+                  whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0, x: 0 }}
+                  viewport={{ once: true, amount: 0.28 }}
+                  transition={{ duration: 0.65, delay: index * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                  className="relative grid md:grid-cols-2"
                 >
-                  {/* Timeline Dot Icon */}
-                  <div className={cn(
-                    "absolute left-0 md:left-4 top-2 w-10 h-10 rounded-2xl border-4 border-[#FAFAFA] flex items-center justify-center z-10 transition-all duration-300 shadow-sm",
-                    isEdu ? "bg-emerald-500 text-white" : 
-                    isCert ? "bg-[#0077B5] text-white" : 
-                    "bg-amber-500 text-white"
-                  )}>
-                    <item.icon className="w-4 h-4" />
-                  </div>
+                  <div
+                    className={cn(
+                      "ml-14 md:ml-0",
+                      isLeft ? "md:pr-14 lg:pr-20" : "md:col-start-2 md:pl-14 lg:pl-20",
+                    )}
+                  >
+                    <div className="glass-panel group relative overflow-hidden rounded-[1.75rem] p-6 transition-transform duration-500 hover:-translate-y-1 sm:p-8 lg:p-10">
+                      <div
+                        className="absolute inset-x-0 top-0 h-px opacity-80"
+                        style={{ background: `linear-gradient(90deg, ${style.accent}, transparent 72%)` }}
+                        aria-hidden="true"
+                      />
 
-                  {/* ── Content Card ── */}
-                  <div className="bg-white border border-slate-100 rounded-[2rem] p-6 md:p-10 shadow-sm hover:shadow-xl hover:border-[#0077B5]/20 transition-all duration-500 group-hover:-translate-y-1">
-                    
-                    {/* Header Row */}
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                      <div>
-                        <div className={cn(
-                          "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest mb-3",
-                          isEdu ? "bg-emerald-50 text-emerald-600" : 
-                          isCert ? "bg-blue-50 text-[#0077B5]" : 
-                          "bg-amber-50 text-amber-600"
-                        )}>
+                      <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+                        <span className={cn("mono-type rounded-full border px-3 py-1.5 text-[.62rem] font-bold uppercase tracking-[.18em]", style.label)}>
                           {item.type}
-                        </div>
-                        <h3 style={{"color" : "#303030"}} className="text-xl md:text-2xl font-bold group-hover:text-[#0077B5] transition-colors">
-                          {item.title}
-                        </h3>
-                        <p className="text-slate-400 font-medium text-sm mt-1">{item.institution}</p>
-                      </div>
-
-                      <div className="flex flex-col md:items-end">
-                        <span className=" text-xs font-bold text-slate-900 bg-slate-50 px-3 py-1 rounded-lg">
+                        </span>
+                        <span className="mono-type text-xs font-bold tracking-[.16em] text-white/50">
                           {item.year}
                         </span>
-                        {item.status && (
-                          <span className="text-[10px] text-emerald-500 font-bold uppercase tracking-tighter mt-2 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            {item.status}
-                          </span>
-                        )}
                       </div>
-                    </div>
 
-                   
+                      <h3 className="display-type text-balance text-2xl leading-tight text-[var(--white)] sm:text-3xl">
+                        {item.title}
+                      </h3>
+                      <p className="mt-2 text-sm font-semibold text-[var(--cyan)]/80">
+                        {item.institution}
+                      </p>
 
-                    {/* Tags / Skills Row */}
-                    {item.tags && (
-                      <div className="flex flex-wrap gap-2 mb-6">
-                        {item.tags.map(tag => (
-                          <span key={tag} className="px-3 py-1 bg-slate-50 text-slate-500 text-[10px] font-bold rounded-full border border-slate-100">
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                      {item.description && (
+                        <p className="mt-5 text-pretty text-sm leading-6 text-[var(--muted)] sm:text-base sm:leading-7">
+                          {item.description}
+                        </p>
+                      )}
 
+                      {item.status && (
+                        <p className="mono-type mt-5 inline-flex items-center gap-2 text-[.68rem] font-bold uppercase tracking-[.14em] text-[var(--acid)]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--acid)] shadow-[0_0_16px_var(--acid)]" aria-hidden="true" />
+                          {item.status}
+                        </p>
+                      )}
 
-                    {/* ── Special Feature: Award Evidence Gallery ── */}
-                    {isAward && item.images && (
-                      <div className="mt-8 pt-8 border-t border-slate-100">
-                        <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                          <ImageIcon className="w-3 h-3" /> Digital Evidence
-                        </h4>
-                        <div className="flex gap-3 overflow-x-auto pb-4 scrollbar-hide">
-                          {item.images.map((img: any, idx: number) => (
-                            <div 
-                              key={idx}
-                              onClick={() => setSelectedImg(img)}
-                              className="relative w-32 h-20 shrink-0 rounded-xl overflow-hidden cursor-pointer border-2 border-white shadow-sm hover:scale-105 transition-transform"
+                      {item.tags && (
+                        <ul className="mt-6 flex flex-wrap gap-2" aria-label={`${item.title} topics`}>
+                          {item.tags.map((tag) => (
+                            <li
+                              key={tag}
+                              className="mono-type rounded-full border border-white/10 bg-white/[.035] px-3 py-1.5 text-[.62rem] font-bold uppercase tracking-[.12em] text-white/60"
                             >
-                              <Image src={img} alt="Evidence" fill className="object-cover grayscale hover:grayscale-0 transition-all" />
-                            </div>
+                              {tag}
+                            </li>
                           ))}
-                        </div>
-                      </div>
-                    )}
+                        </ul>
+                      )}
 
+                      {item.type === "achievement" && item.images && (
+                        <div className="mt-8 border-t border-white/10 pt-6">
+                          <p className="mono-type mb-4 flex items-center gap-2 text-[.65rem] font-bold uppercase tracking-[.18em] text-white/50">
+                            <ImageIcon className="h-3.5 w-3.5 text-[var(--violet)]" aria-hidden="true" />
+                            Evidence archive
+                          </p>
+                          <div className="hide-scrollbar flex gap-3 overflow-x-auto pb-2">
+                            {item.images.map((image: StaticImageData, imageIndex: number) => {
+                              const imageAlt = `${item.title} evidence ${imageIndex + 1}`;
+                              return (
+                                <button
+                                  key={image.src}
+                                  type="button"
+                                  onClick={() => setSelectedEvidence({ src: image, alt: imageAlt, title: item.title })}
+                                  className="group/image relative h-24 w-36 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5"
+                                  aria-label={`Open ${imageAlt}`}
+                                >
+                                  <Image
+                                    src={image}
+                                    alt={imageAlt}
+                                    fill
+                                    sizes="144px"
+                                    className="object-cover opacity-70 grayscale transition duration-500 group-hover/image:scale-105 group-hover/image:opacity-100 group-hover/image:grayscale-0"
+                                  />
+                                  <span className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" aria-hidden="true" />
+                                  <span className="mono-type absolute bottom-2 left-2 text-[.58rem] font-bold uppercase tracking-[.15em] text-white">
+                                    Frame {String(imageIndex + 1).padStart(2, "0")}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </motion.div>
+
+                  <div
+                    className={cn(
+                      "absolute left-[1.2rem] top-8 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full border-[5px] border-[var(--ink)] shadow-[0_0_0_1px_rgba(255,255,255,.12)] md:left-1/2",
+                      style.icon,
+                    )}
+                    aria-hidden="true"
+                  >
+                    <item.icon className="h-4 w-4" />
+                  </div>
+                </motion.article>
               );
             })}
           </div>
         </div>
 
-        {/* ── Final Footer CTA ── */}
-        <div className="mt-20 text-center">
-          <p className="text-slate-400 text-sm mb-6 font-medium">Looking for a deeper technical breakdown?</p>
-          <a
-            href="#projects"
-            className="inline-flex items-center gap-3 px-8 py-3.5 bg-slate-900 text-white rounded-full font-bold text-sm hover:bg-[#0077B5] transition-all group"
-          >
-            Review Project Repositories
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
+          whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="mt-20 flex flex-col gap-5 border-t border-white/10 pt-10 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="max-w-xl text-sm leading-6 text-[var(--muted)] sm:text-base">
+            The milestones are useful context. The shipped work is the proof.
+          </p>
+          <a href="#projects" className="cta-primary self-start sm:self-auto">
+            Review selected work
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </a>
-        </div>
+        </motion.div>
       </div>
 
-      {/* ── Lightbox for Evidence Images ── */}
       <AnimatePresence>
-        {selectedImg && (
-          <motion.div 
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-slate-900/90 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setSelectedImg(null)}
+        {selectedEvidence && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="evidence-lightbox-title"
+            aria-describedby="evidence-lightbox-description"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-[rgba(6,8,11,.92)] p-3 backdrop-blur-xl sm:p-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeLightbox();
+            }}
           >
-            <motion.div 
-              initial={{ scale: 0.9 }} animate={{ scale: 1 }}
-              className="relative max-w-4xl w-full aspect-video bg-white rounded-3xl overflow-hidden shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.97, y: 12 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="glass-panel flex h-[78dvh] max-h-[48rem] w-full max-w-5xl flex-col overflow-hidden rounded-[1.5rem] sm:rounded-[2rem]"
             >
-              <Image src={selectedImg} alt="Enlarged evidence" fill className="object-contain p-4" />
-              <button 
-                onClick={() => setSelectedImg(null)}
-                className="absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-900/10 hover:bg-slate-900/20 flex items-center justify-center transition-colors"
-              >
-                <X className="w-5 h-5 text-slate-900" />
-              </button>
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-7 sm:py-5">
+                <div>
+                  <p className="eyebrow mb-2 text-[var(--violet)]">Archive frame</p>
+                  <h3 id="evidence-lightbox-title" className="text-lg font-bold text-[var(--white)] sm:text-xl">
+                    {selectedEvidence.title}
+                  </h3>
+                  <p id="evidence-lightbox-description" className="mt-1 text-sm text-[var(--muted)]">
+                    Enlarged documentary image. Press Escape to close.
+                  </p>
+                </div>
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={closeLightbox}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[.06] text-white transition hover:border-[var(--acid)] hover:text-[var(--acid)]"
+                  aria-label="Close evidence viewer"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="relative flex-1 bg-black/25">
+                <Image
+                  src={selectedEvidence.src}
+                  alt={selectedEvidence.alt}
+                  fill
+                  sizes="(max-width: 768px) calc(100vw - 1.5rem), 1024px"
+                  className="object-contain p-3 sm:p-6"
+                />
+              </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-
     </section>
   );
 }

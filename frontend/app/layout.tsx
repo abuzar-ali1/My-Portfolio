@@ -1,44 +1,39 @@
 import type { Metadata } from "next";
-import "./globals.css";
 import ReactLenis from "lenis/react";
-import { Roboto } from 'next/font/google';
+import "./globals.css";
 import Navbar from "./Components/Navbar";
 import Footer from "./Components/Footer";
 import AskPortfolio from "./Components/AskPortfolio";
+import AmbientPointer from "./Components/AmbientPointer";
 
 export const metadata: Metadata = {
-  title: "Abuzar Ali | Full Stack Developer",
-  
-  description: "Portfolio of Abuzar Ali. Specializing in building exceptional digital experiences with Next.js, React, and Tailwind CSS.",
-  
-  icons: {
-    icon: "/logo.svg", 
-  },
+  title: "Abuzar Ali — Full Stack Engineer",
+  description:
+    "Full stack engineer crafting expressive, high-performance digital products with Next.js, Django, and applied AI.",
+  keywords: [
+    "Abuzar Ali",
+    "Full Stack Engineer",
+    "Next.js Developer",
+    "Django Developer",
+    "React Developer",
+  ],
+  icons: { icon: "/logo.svg" },
 };
 
-
-const roboto = Roboto({
-  weight: ['300', '400', '500', '700', '900'],
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-roboto',
-});
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body
-        className={`${roboto.variable} antialiased` }
-      >
-        <ReactLenis root options={{ lerp: 0.1, duration: 1.5, smoothWheel: true }}>
+      <body>
+        <ReactLenis root options={{ lerp: 0.085, duration: 1.2, smoothWheel: true }}>
+          <a
+            href="#main-content"
+            className="fixed left-4 top-3 z-[200] -translate-y-24 rounded-full bg-[var(--acid)] px-5 py-3 text-xs font-black uppercase tracking-wider text-[var(--ink)] transition-transform focus:translate-y-0"
+          >
+            Skip to content
+          </a>
+          <AmbientPointer />
           <Navbar />
-          <main className="pt-20">
-            {children}
-          </main>
+          <main id="main-content">{children}</main>
           <Footer />
           <AskPortfolio />
         </ReactLenis>

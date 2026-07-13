@@ -1,182 +1,157 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Heart, Coffee, Copyright, ArrowUp, 
-  Mail, Github, Linkedin, Twitter, 
-  MapPin, Phone, ExternalLink, Sparkles, ShieldCheck
+import React from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Github,
+  Linkedin,
+  Mail,
+  Sparkles,
+  Twitter,
 } from "lucide-react";
-import Link from "next/link";
-import { NAV_LINKS, CONTACT_INFO } from "../Data/data";
+import { CONTACT_INFO, NAV_LINKS } from "../Data/data";
 
-const footerLinks = [
-  {
-    title: "Project Navigation",
-    links: NAV_LINKS
-  },
-  {
-    title: "External Connect",
-    links: [
-      { name: "GitHub", href: CONTACT_INFO.github, icon: Github },
-      { name: "LinkedIn", href: CONTACT_INFO.linkedin, icon: Linkedin },
-      { name: "X / Twitter", href: CONTACT_INFO.twitter, icon: Twitter },
-      { name: "Tech Articles", href: "#", icon: ExternalLink },
-    ]
-  },
-  {
-    title: "System Protocols",
-    links: [
-      { name: "Privacy Policy", href: "#" },
-      { name: "Security Standards", href: "#" },
-      { name: "Cookie Architecture", href: "#" },
-    ]
-  }
+const SOCIAL_LINKS = [
+  { label: "GitHub", href: CONTACT_INFO.github, icon: Github },
+  { label: "LinkedIn", href: CONTACT_INFO.linkedin, icon: Linkedin },
+  { label: "X / Twitter", href: CONTACT_INFO.twitter, icon: Twitter },
 ];
 
 export default function Footer() {
-  const [currentYear, setCurrentYear] = useState<number>(2024);
-  const [scrollTop, setScrollTop] = useState<number>(0);
-
-  useEffect(() => {
-    setCurrentYear(new Date().getFullYear());
-    const handleScroll = () => setScrollTop(window.scrollY);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const fadeUp = {
-    hidden: { opacity: 0, y: 20 },
-    visible: (i: number) => ({
-      opacity: 1, y: 0,
-      transition: { delay: i * 0.05, duration: 0.5, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
-    })
-  };
+  const prefersReducedMotion = useReducedMotion();
+  const currentYear = new Date().getUTCFullYear();
 
   return (
-    <footer className="relative bg-[#0077B5]/[0.02] border-t border-slate-200 overflow-hidden">
-      
-    
-      
-      {/* Subtle Blue Glow */}
+    <footer className="relative overflow-hidden border-t border-white/10 bg-[var(--ink)] text-[var(--white)]">
+      <div
+        aria-hidden="true"
+        className="absolute -right-32 top-0 size-[30rem] rounded-full bg-[var(--cyan)]/[.055] blur-[120px]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute -left-20 bottom-0 size-[22rem] rounded-full bg-[var(--acid)]/[.045] blur-[110px]"
+      />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        
-        {/* ── Environment Status Bar ── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-16 pb-8 border-b border-slate-200">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#0077B5] flex items-center justify-center shadow-lg">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <p className="text-sm font-bold tracking-tight">Abuzar Ali Portfolio</p>
-              <p className="text-[10px]  text-slate-400 uppercase tracking-widest font-bold">Last Updated at May 2026</p>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-100">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Environment: Production</span>
-            </div>
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-100">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#0077B5]" />
-              <span className="text-[10px] font-bold text-[#0077B5] uppercase tracking-widest">SSL Encrypted</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-16 mb-20">
-          
-          {/* ── Brand Summary ── */}
-          <motion.div custom={0} variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} className="lg:col-span-4 space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Engineering the <span className="text-[#0077B5]">Future.</span>
-            </h2>
-            <p className="text-slate-500 text-base leading-relaxed max-w-sm">
-              Focused on building robust, accessible, and high-performance web experiences. Currently exploring the intersection of Full Stack Engineering and AI Agents.
-            </p>
-            
-            <div className="flex items-center gap-3 pt-4">
-              <a href={CONTACT_INFO.github} target="_blank" className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#0077B5] hover:border-[#0077B5] transition-all shadow-sm">
-                <Github className="w-4 h-4" />
-              </a>
-              <a href={CONTACT_INFO.linkedin} target="_blank" className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#0077B5] hover:border-[#0077B5] transition-all shadow-sm">
-                <Linkedin className="w-4 h-4" />
-              </a>
-              <a href={CONTACT_INFO.twitter} target="_blank" className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#1DA1F2] hover:border-[#1DA1F2] transition-all shadow-sm">
-                <Twitter className="w-4 h-4" />
-              </a>
-            </div>
-          </motion.div>
-
-          {/* ── Sitemaps ── */}
-          <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-3 gap-8">
-            {footerLinks.map((column, colIndex) => (
-              <motion.div 
-                key={column.title} 
-                custom={colIndex + 1}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-              >
-                <h3 className="text-[11px] font-bold text-slate-900 uppercase tracking-[0.2em] mb-6">
-                  {column.title}
-                </h3>
-                <ul className="space-y-4">
-                  {column.links.map((link) => (
-                    <li key={link.name}>
-                      <Link
-                        href={link.href}
-                        className="group flex items-center gap-2 text-sm text-slate-500 hover:text-[#0077B5] transition-colors font-medium"
-                      >
-                        {link.name}
-                        {link.name.includes("Articles") && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-[#0077B5] text-[8px] font-bold uppercase tracking-widest">Soon</span>
-                        )}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Bottom Compliance Bar ── */}
+      <div className="site-container relative py-16 sm:py-20 lg:py-24">
         <motion.div
-          custom={4}
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10 border-t border-slate-200"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className="grid gap-12 border-b border-white/10 pb-14 lg:grid-cols-[1.4fr_.6fr] lg:items-end lg:gap-20 lg:pb-20"
         >
-          <div className="flex flex-col md:flex-row items-center gap-4 text-slate-400 text-[11px] font-bold uppercase tracking-widest">
-            <div className="flex items-center gap-2">
-              <Copyright className="w-3.5 h-3.5" />
-              <span>{currentYear} Abuzar Ali</span>
-            </div>
-            <span className="hidden md:inline opacity-30">|</span>
-            <div className="flex items-center gap-2">
-              <span>Made with</span>
-              <Heart className="w-3.5 h-3.5 text-red-400 fill-red-400" />
-              <span>&</span>
-              <Coffee className="w-3.5 h-3.5 text-amber-500" />
-            </div>
+          <div>
+            <span className="eyebrow text-[var(--acid)]">Open to thoughtful work</span>
+            <h2 className="display-type mt-6 max-w-4xl text-balance text-[clamp(2.7rem,7vw,6.9rem)] leading-[.88] text-[var(--white)]">
+              Have an idea worth
+              <span className="text-gradient block">making memorable?</span>
+            </h2>
           </div>
 
-          <p className="text-[10px] font-mono text-slate-300 uppercase tracking-widest">
-            Next.js · Django . PostgreSQL
-          </p>
+          <div className="lg:pb-2">
+            <p className="max-w-md text-pretty text-sm leading-7 text-[var(--muted)] sm:text-base">
+              I design and engineer fast, expressive web products across React,
+              Next.js, Django, and applied AI.
+            </p>
+            <a
+              href={`mailto:${CONTACT_INFO.email}`}
+              className="cta-primary mt-7"
+            >
+              <Mail aria-hidden="true" className="size-4" />
+              Start a conversation
+              <ArrowUpRight aria-hidden="true" className="size-4" />
+            </a>
+          </div>
         </motion.div>
 
+        <div className="grid gap-12 py-12 sm:grid-cols-2 lg:grid-cols-[1.1fr_.9fr_.9fr] lg:gap-16 lg:py-16">
+          <div>
+            <a
+              href="#about"
+              className="inline-flex items-center gap-3 rounded-xl"
+              aria-label="Abuzar Ali, back to introduction"
+            >
+              <span className="grid size-10 place-items-center rounded-xl bg-[var(--acid)] text-[var(--ink)]">
+                <Sparkles aria-hidden="true" className="size-4" />
+              </span>
+              <span>
+                <span className="display-type block text-xl leading-none">
+                  Abuzar Ali
+                </span>
+                <span className="mono-type mt-1.5 block text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--muted)]">
+                  Lahore · available worldwide
+                </span>
+              </span>
+            </a>
+            <p className="mt-6 max-w-sm text-sm leading-7 text-[var(--muted)]">
+              Full-stack engineer turning complex systems into clear,
+              high-performance digital experiences.
+            </p>
+          </div>
 
+          <nav aria-label="Footer navigation">
+            <p className="mono-type mb-5 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]">
+              Explore
+            </p>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-1">
+              {NAV_LINKS.map((link) => (
+                <li key={link.name}>
+                  <a
+                    href={link.href}
+                    className="group inline-flex items-center gap-2 text-sm font-semibold text-white/75 transition-colors hover:text-[var(--acid)]"
+                  >
+                    <span className="h-px w-0 bg-[var(--acid)] transition-all duration-300 group-hover:w-4" />
+                    {link.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div>
+            <p className="mono-type mb-5 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]">
+              Find me
+            </p>
+            <a
+              href={`mailto:${CONTACT_INFO.email}`}
+              className="text-sm font-semibold text-white/75 transition-colors hover:text-[var(--acid)]"
+            >
+              {CONTACT_INFO.email}
+            </a>
+            <div className="mt-6 flex items-center gap-2">
+              {SOCIAL_LINKS.map(({ label, href, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open Abuzar's ${label} profile`}
+                  className="grid size-10 place-items-center rounded-full border border-white/10 text-[var(--muted)] transition hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[.06] hover:text-[var(--white)]"
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-5 border-t border-white/10 pt-7 text-[10px] font-bold uppercase tracking-[0.17em] text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between">
+          <p className="mono-type">
+            © {currentYear} Abuzar Ali. Designed and built with intention.
+          </p>
+          <div className="flex items-center justify-between gap-6 sm:justify-end">
+            <p className="mono-type">Next.js · Django · PostgreSQL</p>
+            <a
+              href="#about"
+              aria-label="Back to the top of the page"
+              className="grid size-10 place-items-center rounded-full border border-white/12 text-[var(--white)] transition hover:-translate-y-1 hover:border-[var(--acid)] hover:text-[var(--acid)]"
+            >
+              <ArrowUp aria-hidden="true" className="size-4" />
+            </a>
+          </div>
+        </div>
       </div>
     </footer>
   );

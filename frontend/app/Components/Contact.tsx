@@ -1,367 +1,429 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import {
-  Send,
-  Loader2,
-  Mail,
-  Phone,
-  MapPin,
-  Globe,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AlertCircle,
   ArrowUpRight,
-  MessageSquare,
+  CheckCircle2,
   Github,
   Linkedin,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
   Twitter,
 } from "lucide-react";
-import { CONTACT_INFO } from "../Data/data";
 import emailjs from "@emailjs/browser";
-import { cn } from "@/lib/utils";
+import { CONTACT_INFO } from "../Data/data";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.07, duration: 0.45, ease: [0.16, 1, 0.3, 1] as  [number, number, number, number]  },
-  }),
+type ContactForm = {
+  name: string;
+  email: string;
+  message: string;
 };
+
+type ContactField = keyof ContactForm;
+
+const initialForm: ContactForm = {
+  name: "",
+  email: "",
+  message: "",
+};
+
+const channels = [
+  {
+    icon: Mail,
+    label: "Email",
+    value: CONTACT_INFO.email,
+    href: `mailto:${CONTACT_INFO.email}`,
+    external: false,
+  },
+  {
+    icon: Phone,
+    label: "WhatsApp",
+    value: CONTACT_INFO.phone,
+    href: `https://wa.me/${CONTACT_INFO.phone.replace(/\D/g, "")}`,
+    external: true,
+  },
+  {
+    icon: MapPin,
+    label: "Based in",
+    value: CONTACT_INFO.location,
+    href: null,
+    external: false,
+  },
+] as const;
+
+const socialLinks = [
+  { icon: Github, href: CONTACT_INFO.github, label: "GitHub" },
+  { icon: Linkedin, href: CONTACT_INFO.linkedin, label: "LinkedIn" },
+  { icon: Twitter, href: CONTACT_INFO.twitter, label: "X / Twitter" },
+] as const;
 
 export default function Contact() {
   const formRef = useRef<HTMLFormElement>(null);
-
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    message: "",
-  });
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const [formData, setFormData] = useState<ContactForm>(initialForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [focusedField, setFocusedField] = useState<string | null>(null);
 
   useEffect(() => {
-    const key = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
-    if (key) emailjs.init({ publicKey: key, blockHeadless: true });
+    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
+    if (publicKey) emailjs.init({ publicKey, blockHeadless: true });
+
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitError(null);
-    setIsSubmitting(true);
+  const handleChange = (
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const field = event.target.name as ContactField;
+    setFormData((current) => ({ ...current, [field]: event.target.value }));
+  };
 
-    if (
-      !formData.name.trim() ||
-      !formData.email.trim() ||
-      !formData.message.trim()
-    ) {
-      setSubmitError("Please fill in all fields.");
-      setIsSubmitting(false);
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    setSubmitError(null);
+    setIsSubmitted(false);
+
+    if (Object.values(formData).some((value) => !value.trim())) {
+      setSubmitError("Please complete every field before sending your note.");
       return;
     }
 
+    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
+    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
+    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
+    const form = formRef.current;
+
+    if (!serviceId || !templateId || !publicKey || !form) {
+      setSubmitError("The message service is not configured. Please email me directly.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
     try {
-      const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
-      const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
-      const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
-
-      if (!serviceId || !templateId || !publicKey)
-        throw new Error("configuration");
-
-      await emailjs.sendForm(serviceId, templateId, formRef.current!, {
-        publicKey,
-      });
-
-      setIsSubmitting(false);
+      await emailjs.sendForm(serviceId, templateId, form, { publicKey });
+      setFormData(initialForm);
       setIsSubmitted(true);
-      setFormData({ name: "", email: "", message: "" });
-      setTimeout(() => setIsSubmitted(false), 6000);
-    } catch (err: any) {
-      setSubmitError("Failed to transmit. Please try again or email directly.");
+
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      successTimerRef.current = setTimeout(() => setIsSubmitted(false), 6000);
+    } catch {
+      setSubmitError("The message could not be sent. Please try again or email me directly.");
+    } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => setFormData({ ...formData, [e.target.name]: e.target.value });
-
   return (
     <section
       id="contact"
-      className="relative py-28 px-4 sm:px-6 lg:px-8 bg-[#FAFAFA] overflow-hidden"
+      aria-labelledby="contact-title"
+      className="relative isolate overflow-hidden bg-[var(--ink-soft)] py-24 sm:py-32"
     >
-      {/* ── Suble Background Pattern ── */}
-      <div className="absolute inset-0 pointer-events-none">
-        <svg
-          className="w-full h-full opacity-[0.02]"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <pattern
-            id="contact-grid"
-            x="0"
-            y="0"
-            width="40"
-            height="40"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M 40 0 L 0 0 0 40"
-              fill="none"
-              stroke="#0077B5"
-              strokeWidth="1"
-            />
-          </pattern>
-          <rect width="100%" height="100%" fill="url(#contact-grid)" />
-        </svg>
-      </div>
+      <div className="grid-field pointer-events-none absolute inset-0 -z-20 opacity-45" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute -right-40 top-10 -z-10 h-[34rem] w-[34rem] rounded-full bg-[rgba(200,255,90,.075)] blur-[130px]"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -bottom-44 -left-32 -z-10 h-[30rem] w-[30rem] rounded-full bg-[rgba(99,230,255,.07)] blur-[130px]"
+        aria-hidden="true"
+      />
 
-      <div className="relative z-10 max-w-7xl mx-auto">
-        {/* ── Section Header ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mb-20"
+      <div className="site-container">
+        <motion.header
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+          whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.35 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-14 grid gap-8 lg:mb-20 lg:grid-cols-[1fr_25rem] lg:items-end"
         >
-          <div className="flex items-center gap-4 mb-6">
-            <span className=" text-[10px] text-[#0077B5] font-bold tracking-[0.2em] uppercase">
-              05 / start_conversation
-            </span>
-            <div className="flex-1 h-px bg-slate-200" />
+          <div>
+            <p className="eyebrow mb-6 text-[var(--acid)]">05 / open channel</p>
+            <h2
+              id="contact-title"
+              className="display-type max-w-4xl text-balance text-[clamp(3.3rem,8.5vw,7.5rem)] leading-[.84] text-[var(--white)]"
+            >
+              Bring me the
+              <span className="text-gradient block">hard problem.</span>
+            </h2>
           </div>
-          <h2
-            style={{ color: "#030303" }}
-            className="text-4xl sm:text-6xl font-bold  tracking-tight leading-none"
-          >
-            Let&apos;s
-            <span className="block text-[#0077B5]">Connect.</span>
-          </h2>
-        </motion.div>
+          <div className="border-l border-[var(--acid)] pl-5">
+            <p className="text-pretty text-base leading-7 text-[var(--muted)] sm:text-lg">
+              Have a product to ship, an interface to sharpen, or an AI idea to
+              test? Send the useful details and I’ll respond with a clear next step.
+            </p>
+          </div>
+        </motion.header>
 
-        <div className="grid lg:grid-cols-[1.2fr_1fr] gap-12 lg:gap-20">
-          {/* ── LEFT: Communication Card ── */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,.85fr)] lg:gap-8">
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="bg-white rounded-[2.5rem] border border-slate-100 shadow-xl shadow-slate-200/50 p-8 md:p-12"
+            initial={shouldReduceMotion ? false : { opacity: 0, x: -30 }}
+            whileInView={shouldReduceMotion ? undefined : { opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+            className="glass-panel relative overflow-hidden rounded-[1.75rem] p-5 sm:p-8 lg:rounded-[2.25rem] lg:p-10"
           >
-            <div className="mb-10">
-              <h3 className="text-2xl font-bold text-slate-900 mb-2">
-                Send a Message
-              </h3>
-              <p className="text-slate-500">
-                I typically respond within 4 business hours.
+            <div className="pointer-events-none absolute right-0 top-0 h-40 w-40 bg-[radial-gradient(circle_at_top_right,rgba(99,230,255,.12),transparent_70%)]" aria-hidden="true" />
+
+            <div className="relative mb-8 flex flex-col gap-4 border-b border-white/10 pb-7 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="mono-type text-[.65rem] font-bold uppercase tracking-[.18em] text-[var(--cyan)]">
+                  Project inquiry
+                </p>
+                <h3 className="display-type mt-2 text-3xl text-[var(--white)] sm:text-4xl">
+                  Start the brief.
+                </h3>
+              </div>
+              <p className="mono-type text-[.62rem] font-bold uppercase tracking-[.14em] text-white/40">
+                Typical reply / 4 hours
               </p>
             </div>
 
-            {/* Status Overlays (Success/Error) */}
-            <AnimatePresence mode="wait">
-              {isSubmitted && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="mb-8"
-                >
-                  <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold">
-                      ✓
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="relative min-h-0"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {isSubmitted && (
+                  <motion.div
+                    key="success"
+                    initial={{ opacity: 0, height: 0, y: -8 }}
+                    animate={{ opacity: 1, height: "auto", y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: -8 }}
+                    className="mb-6 overflow-hidden"
+                  >
+                    <div className="flex items-start gap-3 rounded-2xl border border-[rgba(200,255,90,.25)] bg-[rgba(200,255,90,.08)] p-4 text-[var(--acid)]">
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                      <p className="text-sm font-semibold leading-6">
+                        Message sent. I’ll get back to you shortly.
+                      </p>
                     </div>
-                    <p className="text-sm font-semibold text-emerald-700">
-                      Message transmitted successfully!
-                    </p>
-                  </div>
-                </motion.div>
-              )}
-              {submitError && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="mb-8"
-                >
-                  <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center text-white font-bold">
-                      !
+                  </motion.div>
+                )}
+                {submitError && (
+                  <motion.div
+                    key="error"
+                    role="alert"
+                    initial={{ opacity: 0, height: 0, y: -8 }}
+                    animate={{ opacity: 1, height: "auto", y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: -8 }}
+                    className="mb-6 overflow-hidden"
+                  >
+                    <div className="flex items-start gap-3 rounded-2xl border border-red-400/25 bg-red-400/[.08] p-4 text-red-300">
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                      <p className="text-sm font-semibold leading-6">{submitError}</p>
                     </div>
-                    <p className="text-sm font-semibold text-red-700">
-                      {submitError}
-                    </p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
-            <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid sm:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">
-                    Full Name
+            <form
+              ref={formRef}
+              onSubmit={handleSubmit}
+              aria-busy={isSubmitting}
+              className="relative space-y-5"
+            >
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="contact-name"
+                    className="mono-type mb-2.5 block text-[.65rem] font-bold uppercase tracking-[.16em] text-white/55"
+                  >
+                    Your name
                   </label>
                   <input
+                    id="contact-name"
                     type="text"
                     name="name"
+                    autoComplete="name"
+                    required
                     value={formData.name}
                     onChange={handleChange}
-                    onFocus={() => setFocusedField("name")}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="Abuzar Ali"
-                    className={cn(
-                      "w-full bg-slate-50 border border-slate-100 px-5 py-4 rounded-2xl outline-none transition-all text-slate-900 placeholder:text-slate-300",
-                      focusedField === "name" &&
-                        "border-[#0077B5] bg-white ring-4 ring-[#0077B5]/5",
-                    )}
+                    placeholder="Jane Smith"
+                    className="min-h-14 w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-base text-[var(--white)] outline-none transition placeholder:text-white/25 focus:border-[var(--cyan)] focus:bg-black/30 focus:ring-4 focus:ring-[rgba(99,230,255,.08)]"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">
-                    Email Address
+                <div>
+                  <label
+                    htmlFor="contact-email"
+                    className="mono-type mb-2.5 block text-[.65rem] font-bold uppercase tracking-[.16em] text-white/55"
+                  >
+                    Work email
                   </label>
                   <input
+                    id="contact-email"
                     type="email"
                     name="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    required
                     value={formData.email}
                     onChange={handleChange}
-                    onFocus={() => setFocusedField("email")}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="hello@example.com"
-                    className={cn(
-                      "w-full bg-slate-50 border border-slate-100 px-5 py-4 rounded-2xl outline-none transition-all text-slate-900 placeholder:text-slate-300",
-                      focusedField === "email" &&
-                        "border-[#0077B5] bg-white ring-4 ring-[#0077B5]/5",
-                    )}
+                    placeholder="jane@company.com"
+                    className="min-h-14 w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-base text-[var(--white)] outline-none transition placeholder:text-white/25 focus:border-[var(--cyan)] focus:bg-black/30 focus:ring-4 focus:ring-[rgba(99,230,255,.08)]"
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">
-                  Your Message
-                </label>
+              <div>
+                <div className="mb-2.5 flex items-center justify-between gap-3">
+                  <label
+                    htmlFor="contact-message"
+                    className="mono-type text-[.65rem] font-bold uppercase tracking-[.16em] text-white/55"
+                  >
+                    Project details
+                  </label>
+                  <span className="mono-type text-[.58rem] uppercase tracking-[.12em] text-white/25">
+                    Scope · timeline · outcome
+                  </span>
+                </div>
                 <textarea
+                  id="contact-message"
                   name="message"
+                  required
+                  rows={7}
                   value={formData.message}
                   onChange={handleChange}
-                  onFocus={() => setFocusedField("message")}
-                  onBlur={() => setFocusedField(null)}
-                  rows={5}
-                  placeholder="Tell me about your project opportunity..."
-                  className={cn(
-                    "w-full bg-slate-50 border border-slate-100 px-5 py-4 rounded-2xl outline-none transition-all text-slate-900 placeholder:text-slate-300 resize-none",
-                    focusedField === "message" &&
-                      "border-[#0077B5] bg-white ring-4 ring-[#0077B5]/5",
-                  )}
+                  placeholder="Tell me what you are building, where it is stuck, and what success should look like."
+                  className="w-full resize-y rounded-2xl border border-white/10 bg-black/20 px-4 py-4 text-base leading-7 text-[var(--white)] outline-none transition placeholder:text-white/25 focus:border-[var(--cyan)] focus:bg-black/30 focus:ring-4 focus:ring-[rgba(99,230,255,.08)]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-sm uppercase tracking-widest shadow-xl shadow-slate-900/10 hover:bg-slate-800 transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50"
+                className="cta-primary w-full disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto"
               >
                 {isSubmitting ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Send className="w-5 h-5" />
+                  <Send className="h-4 w-4" aria-hidden="true" />
                 )}
-                {isSubmitting ? "Transmitting..." : "Send Engagement Request"}
+                {isSubmitting ? "Sending brief" : "Send project brief"}
               </button>
             </form>
           </motion.div>
 
-          {/* ── RIGHT: Direct Connection Panel ── */}
-          <div className="flex flex-col justify-center">
-            {/* Availability Status */}
-            <div className="inline-flex items-center gap-3 px-5 py-3 bg-white rounded-2xl border border-slate-100 shadow-sm mb-12 self-start">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-              </span>
-              <p className="text-sm font-bold text-slate-900 uppercase tracking-widest">
-                Open for New Projects
+          <motion.aside
+            initial={shouldReduceMotion ? false : { opacity: 0, x: 30 }}
+            whileInView={shouldReduceMotion ? undefined : { opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.75, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+            aria-label="Direct contact options"
+            className="flex flex-col gap-6"
+          >
+            <div className="overflow-hidden rounded-[1.75rem] border border-[rgba(200,255,90,.22)] bg-[var(--acid)] p-6 text-[var(--ink)] sm:p-8 lg:rounded-[2.25rem]">
+              <div className="mb-12 flex items-center justify-between gap-4">
+                <span className="mono-type text-[.63rem] font-black uppercase tracking-[.18em]">
+                  Availability signal
+                </span>
+                <span className="relative flex h-3 w-3" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--ink)] opacity-35" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[var(--ink)]" />
+                </span>
+              </div>
+              <p className="display-type max-w-sm text-balance text-4xl leading-[.95] sm:text-5xl">
+                Booking select projects.
+              </p>
+              <p className="mt-5 max-w-sm text-sm font-medium leading-6 text-black/65">
+                Best fit: ambitious web products, thoughtful redesigns, and
+                full-stack builds where interaction quality matters.
               </p>
             </div>
 
-            <div className="space-y-8 mb-12">
-              {[
-                {
-                  icon: Mail,
-                  label: "Official Email",
-                  value: CONTACT_INFO.email,
-                  href: `mailto:${CONTACT_INFO.email}`,
-                },
-                {
-                  icon: Phone,
-                  label: "WhatsApp Support",
-                  value: CONTACT_INFO.phone,
-                  href: `https://wa.me/${CONTACT_INFO.phone.replace(/\s/g, "")}`,
-                },
-                {
-                  icon: MapPin,
-                  label: "Current Location",
-                  value: CONTACT_INFO.location,
-                  href: "#",
-                },
-              ].map((item, i) => (
-                <motion.a
-                  key={i}
-                  href={item.href}
-                  custom={i}
-                  variants={fadeUp}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                  className="flex items-center gap-6 group"
-                >
-                  <div className="w-14 h-14 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-[#0077B5] group-hover:text-white transition-all shadow-sm">
-                    <item.icon className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1">
-                      {item.label}
-                    </p>
-                    <p className="text-lg font-bold text-slate-900 group-hover:text-[#0077B5] transition-colors">
-                      {item.value}
-                    </p>
-                  </div>
-                </motion.a>
-              ))}
-            </div>
+            <div className="glass-panel rounded-[1.75rem] p-3 sm:p-4 lg:rounded-[2.25rem]">
+              <div className="divide-y divide-white/10">
+                {channels.map((item, index) => {
+                  const content = (
+                    <>
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[.045] text-[var(--cyan)] transition group-hover:border-[rgba(99,230,255,.35)] group-hover:bg-[rgba(99,230,255,.08)]">
+                        <item.icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="mono-type block text-[.58rem] font-bold uppercase tracking-[.16em] text-white/35">
+                          {item.label}
+                        </span>
+                        <span className="mt-1 block break-words text-sm font-semibold text-[var(--white)] sm:text-base">
+                          {item.value}
+                        </span>
+                      </span>
+                      {item.href && <ArrowUpRight className="h-4 w-4 shrink-0 text-white/25 transition group-hover:text-[var(--acid)]" aria-hidden="true" />}
+                    </>
+                  );
 
-            {/* Social Matrix */}
-            <div className="pt-10 border-t border-slate-200">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-6">
-                Connect Globally
-              </p>
-              <div className="flex gap-4">
-                {[
-                  { icon: Github, href: CONTACT_INFO.github, label: "GitHub" },
-                  {
-                    icon: Linkedin,
-                    href: CONTACT_INFO.linkedin,
-                    label: "LinkedIn",
-                  },
-                  {
-                    icon: Twitter,
-                    href: CONTACT_INFO.twitter,
-                    label: "Twitter",
-                  },
-                ].map((social) => (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    target="_blank"
-                    className="w-12 h-12 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-900 hover:border-slate-900 transition-all"
-                  >
-                    <social.icon className="w-5 h-5" />
-                  </a>
-                ))}
+                  const sharedClassName = "group flex items-center gap-4 rounded-2xl px-3 py-5 transition hover:bg-white/[.035] sm:px-4";
+                  const animationProps = {
+                    initial: shouldReduceMotion ? false : { opacity: 0, y: 12 },
+                    whileInView: shouldReduceMotion ? undefined : { opacity: 1, y: 0 },
+                    viewport: { once: true },
+                    transition: { duration: 0.45, delay: index * 0.07 },
+                  };
+
+                  return item.href ? (
+                    <motion.a
+                      key={item.label}
+                      href={item.href}
+                      target={item.external ? "_blank" : undefined}
+                      rel={item.external ? "noopener noreferrer" : undefined}
+                      aria-label={`${item.label}: ${item.value}`}
+                      className={sharedClassName}
+                      {...animationProps}
+                    >
+                      {content}
+                    </motion.a>
+                  ) : (
+                    <motion.div
+                      key={item.label}
+                      className={sharedClassName}
+                      {...animationProps}
+                    >
+                      {content}
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              <div className="mx-3 border-t border-white/10 px-1 pb-3 pt-5 sm:mx-4">
+                <p className="mono-type mb-4 text-[.6rem] font-bold uppercase tracking-[.18em] text-white/35">
+                  Elsewhere
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {socialLinks.map((social) => (
+                    <a
+                      key={social.label}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Visit ${social.label} profile`}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[.035] text-white/55 transition hover:-translate-y-1 hover:border-[var(--acid)] hover:text-[var(--acid)]"
+                    >
+                      <social.icon className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          </motion.aside>
         </div>
       </div>
     </section>

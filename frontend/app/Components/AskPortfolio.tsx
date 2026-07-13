@@ -1,17 +1,23 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Send, Loader2, Sparkles, User, Bot, X 
+import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowUpRight,
+  Bot,
+  Loader2,
+  Send,
+  Sparkles,
+  User,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = [
-  "Do you know Django?",
-  "Strongest project?",
-  "Why hire you?",
-  "Remote work?"
+  "Which project best shows your skills?",
+  "How strong are you with Django?",
+  "Why should I hire you?",
+  "Are you open to remote work?",
 ];
 
 interface Message {
@@ -19,196 +25,400 @@ interface Message {
   content: string;
 }
 
+interface PortfolioResponse {
+  answer?: unknown;
+  error?: unknown;
+}
+
+const FOCUSABLE_ELEMENTS = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+
 export default function AskPortfolio() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
-  
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
 
-  // Smoothly scroll to the anchor whenever messages change
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const messagesViewportRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages, loading]);
+    const viewport = messagesViewportRef.current;
+    if (!viewport) return;
+
+    viewport.scrollTo({
+      top: viewport.scrollHeight,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [messages, loading, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const trigger = triggerRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const focusFrame = window.requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setIsOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab" || !dialogRef.current) return;
+
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENTS),
+      ).filter((element) => element.getAttribute("aria-hidden") !== "true");
+
+      if (!focusable.length) {
+        event.preventDefault();
+        dialogRef.current.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleDialogKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      trigger?.focus();
+    };
+  }, [isOpen]);
 
   const askAi = async (query: string) => {
-    if (!query.trim() || loading) return;
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery || loading) return;
 
-    const userMessage = { role: "user" as const, content: query };
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((previous) => [
+      ...previous,
+      { role: "user", content: trimmedQuery },
+    ]);
     setInput("");
     setLoading(true);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_DJANGO_API_URL}/api/ask_portfolio/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: query }),
-      });
-      const data = await res.json();
-      
-      if (data.error) throw new Error(data.error);
-      
-      setMessages((prev) => [...prev, { role: "ai", content: data.answer }]);
-    } catch (e: any) {
-      setMessages((prev) => [...prev, { role: "ai", content: "System connection interrupted. Please email me directly." }]);
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_DJANGO_API_URL}/api/ask_portfolio/`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: trimmedQuery }),
+        },
+      );
+      const data = (await response.json()) as PortfolioResponse;
+
+      if (!response.ok || data.error || typeof data.answer !== "string") {
+        throw new Error("Portfolio assistant request failed");
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        { role: "ai", content: data.answer as string },
+      ]);
+    } catch {
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "ai",
+          content:
+            "I could not reach the portfolio service just now. You can still contact me directly from the contact section.",
+        },
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void askAi(input);
+  };
+
   return (
     <>
-      {/* ── Global Floating Trigger Button ── */}
       <motion.button
+        ref={triggerRef}
+        type="button"
         onClick={() => setIsOpen(true)}
-        initial={{ scale: 0, opacity: 0 }}
+        initial={prefersReducedMotion ? false : { scale: 0.85, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-40 bg-[#0077B5] text-white p-3.5 rounded-full shadow-xl shadow-[#0077B5]/30 flex items-center justify-center group border-[3px] border-white"
+        whileHover={prefersReducedMotion ? undefined : { y: -3 }}
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-controls="portfolio-assistant-dialog"
+        aria-label="Open Abuzar's portfolio assistant"
+        className="group fixed bottom-4 right-4 z-[60] inline-flex h-14 items-center gap-3 rounded-full border border-white/12 bg-[rgba(6,8,11,.88)] px-2.5 text-[var(--white)] shadow-[0_20px_70px_rgba(0,0,0,.42)] backdrop-blur-xl sm:bottom-6 sm:right-6 sm:h-16 sm:px-3"
       >
-        <Bot className="w-6 h-6 group-hover:animate-pulse" />
-        <span className="absolute top-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
+        <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-[var(--acid)] text-[var(--ink)] sm:size-10">
+          <Bot aria-hidden="true" className="size-4 sm:size-5" />
+          <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-[var(--ink)] bg-[var(--cyan)]" />
+        </span>
+        <span className="hidden pr-3 text-left sm:block">
+          <span className="mono-type block text-[8px] font-bold uppercase tracking-[0.18em] text-[var(--acid)]">
+            Portfolio AI
+          </span>
+          <span className="mt-0.5 block text-xs font-bold text-[var(--white)]">
+            Ask about my work
+          </span>
+        </span>
       </motion.button>
 
-      {/* ── Global Modal Overlay ── */}
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-sm">
-            
-            {/* Modal Window */}
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.98, y: 15 }}
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(3,5,8,.88)] p-2 backdrop-blur-xl sm:p-5"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setIsOpen(false);
+            }}
+          >
+            <motion.div
+              id="portfolio-assistant-dialog"
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="portfolio-assistant-title"
+              aria-describedby="portfolio-assistant-description"
+              tabIndex={-1}
+              initial={
+                prefersReducedMotion
+                  ? false
+                  : { opacity: 0, scale: 0.96, y: 24 }
+              }
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98, y: 15 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-3xl h-[92vh] sm:h-[82vh] bg-[#FAFAFA] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+              exit={{ opacity: 0, scale: 0.98, y: 12 }}
+              transition={{ type: "spring", damping: 28, stiffness: 320 }}
+              className="relative flex h-[calc(100dvh-1rem)] max-h-[780px] w-full max-w-4xl flex-col overflow-hidden rounded-[1.5rem] border border-white/12 bg-[var(--ink-soft)] shadow-[0_40px_140px_rgba(0,0,0,.66)] outline-none sm:h-[min(84dvh,780px)] sm:rounded-[2rem]"
             >
-              
-              {/* ── Compact Header ── */}
-              <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-200 bg-white flex items-center justify-between shrink-0 z-10 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0077B5] flex items-center justify-center shadow-md">
-                    <Bot className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">Abuzar's AI Twin</h2>
-                    <p className="text-[10px] sm:text-xs font-bold text-emerald-500 flex items-center gap-1.5 mt-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Ready to Answer
-                    </p>
-                  </div>
-                </div>
-                
-                <button 
-                  onClick={() => setIsOpen(false)}
-                  className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 rounded-full transition-colors"
-                >
-                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
-                </button>
-              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-28 -top-32 size-80 rounded-full bg-[rgba(99,230,255,.09)] blur-[90px]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-40 -left-20 size-80 rounded-full bg-[rgba(200,255,90,.055)] blur-[100px]"
+              />
 
-              <div 
-                className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5 overscroll-contain"
-              >
-                {messages.length === 0 && (
-                  <div className="h-full flex flex-col items-center justify-center text-center opacity-60 px-4">
-                    <Sparkles className="w-10 h-10 sm:w-12 sm:h-12 text-slate-300 mb-4" />
-                    <p className="text-sm sm:text-base font-bold text-slate-400 max-w-md">
-                      I am trained exclusively on Abuzar's resume, tech stack, and portfolio. Ask me anything to evaluate his fit.
-                    </p>
+              <header className="relative z-10 flex shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-black/10 px-4 py-4 sm:px-6 sm:py-5">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--acid)] text-[var(--ink)] shadow-[0_0_35px_rgba(200,255,90,.16)] sm:size-11">
+                    <Sparkles aria-hidden="true" className="size-4 sm:size-5" />
                   </div>
-                )}
-
-                {messages.map((msg, i) => (
-                  <motion.div 
-                    key={i}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={cn(
-                      "flex items-start gap-2.5 sm:gap-3 max-w-[92%] sm:max-w-[85%]",
-                      msg.role === "user" ? "ml-auto flex-row-reverse" : "mr-auto"
-                    )}
-                  >
-                    <div className={cn(
-                      "w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 flex items-center justify-center shadow-sm",
-                      msg.role === "user" ? "bg-slate-900 text-white" : "bg-white text-[#0077B5] border border-slate-200"
-                    )}>
-                      {msg.role === "user" ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
-                    </div>
-                    <div className={cn(
-                      "p-3 sm:p-4 rounded-2xl text-[13px] sm:text-[14px] font-medium leading-relaxed",
-                      msg.role === "user" 
-                        ? "bg-slate-900 text-white rounded-tr-none shadow-md" 
-                        : "bg-white text-slate-700 border border-slate-200 rounded-tl-none shadow-sm"
-                    )}>
-                      {msg.content}
-                    </div>
-                  </motion.div>
-                ))}
-
-                {loading && (
-                  <div className="flex items-start gap-3 max-w-[80%]">
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white flex items-center justify-center border border-slate-200 shadow-sm">
-                      <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
-                    </div>
-                    <div className="px-4 py-3 bg-white border border-slate-200 rounded-2xl rounded-tl-none flex items-center h-[42px] sm:h-[48px] shadow-sm">
-                      <span className="flex gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce [animation-delay:0.2s]" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce [animation-delay:0.4s]" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2
+                        id="portfolio-assistant-title"
+                        className="display-type truncate text-lg leading-none text-[var(--white)] sm:text-xl"
+                      >
+                        Abuzar&apos;s AI Twin
+                      </h2>
+                      <span className="hidden rounded-full border border-[rgba(200,255,90,.18)] bg-[rgba(200,255,90,.07)] px-2 py-1 text-[8px] font-black uppercase tracking-[0.16em] text-[var(--acid)] sm:inline-flex">
+                        Beta
                       </span>
                     </div>
+                    <p
+                      id="portfolio-assistant-description"
+                      className="mono-type mt-1.5 flex items-center gap-2 truncate text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--muted)] sm:text-[9px]"
+                    >
+                      <span className="size-1.5 shrink-0 rounded-full bg-[var(--cyan)] shadow-[0_0_10px_var(--cyan)]" />
+                      {loading ? "Reading the portfolio" : "Portfolio context online"}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  aria-label="Close portfolio assistant"
+                  className="grid size-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[.035] text-[var(--muted)] transition hover:border-white/20 hover:bg-white/[.08] hover:text-[var(--white)]"
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </button>
+              </header>
+
+              <div
+                ref={messagesViewportRef}
+                role="log"
+                aria-live="polite"
+                aria-relevant="additions text"
+                aria-busy={loading}
+                className="hide-scrollbar relative z-10 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7 sm:py-7"
+              >
+                {messages.length === 0 ? (
+                  <div className="flex min-h-full flex-col justify-center py-6">
+                    <span className="eyebrow text-[var(--cyan)]">
+                      Portfolio intelligence
+                    </span>
+                    <h3 className="display-type mt-5 max-w-2xl text-balance text-4xl leading-[.95] text-[var(--white)] sm:text-5xl">
+                      Ask the questions a résumé
+                      <span className="text-gradient block">cannot answer.</span>
+                    </h3>
+                    <p className="mt-5 max-w-xl text-pretty text-sm leading-7 text-[var(--muted)] sm:text-base">
+                      Explore my strongest projects, technical decisions,
+                      experience, and availability. Responses stay grounded in
+                      this portfolio.
+                    </p>
+
+                    <div className="mt-8 grid gap-2 sm:grid-cols-2">
+                      {SUGGESTIONS.map((suggestion, index) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onClick={() => void askAi(suggestion)}
+                          className="group flex min-h-12 items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-left text-xs font-semibold text-white/75 transition hover:border-[rgba(200,255,90,.28)] hover:bg-white/[.055] hover:text-[var(--white)] sm:text-sm"
+                        >
+                          <span>{suggestion}</span>
+                          <span className="mono-type text-[9px] text-[var(--muted)] transition-colors group-hover:text-[var(--acid)]">
+                            0{index + 1}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {messages.map((message, index) => (
+                      <motion.div
+                        key={`${message.role}-${index}`}
+                        initial={
+                          prefersReducedMotion ? false : { opacity: 0, y: 10 }
+                        }
+                        animate={{ opacity: 1, y: 0 }}
+                        className={cn(
+                          "flex max-w-[94%] items-start gap-3 sm:max-w-[82%]",
+                          message.role === "user"
+                            ? "ml-auto flex-row-reverse"
+                            : "mr-auto",
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "grid size-8 shrink-0 place-items-center rounded-xl sm:size-9",
+                            message.role === "user"
+                              ? "bg-[var(--acid)] text-[var(--ink)]"
+                              : "border border-white/10 bg-[var(--panel)] text-[var(--cyan)]",
+                          )}
+                        >
+                          {message.role === "user" ? (
+                            <User className="size-3.5" />
+                          ) : (
+                            <Bot className="size-3.5" />
+                          )}
+                        </span>
+                        <div
+                          className={cn(
+                            "whitespace-pre-wrap rounded-2xl px-4 py-3 text-[13px] font-medium leading-6 sm:px-5 sm:py-4 sm:text-sm",
+                            message.role === "user"
+                              ? "rounded-tr-sm bg-[var(--acid)] text-[var(--ink)]"
+                              : "rounded-tl-sm border border-white/10 bg-white/[.045] text-white/80",
+                          )}
+                        >
+                          <span className="sr-only">
+                            {message.role === "user" ? "You said: " : "Assistant said: "}
+                          </span>
+                          {message.content}
+                        </div>
+                      </motion.div>
+                    ))}
+
+                    {loading && (
+                      <div
+                        role="status"
+                        className="flex items-start gap-3 text-[var(--muted)]"
+                      >
+                        <span className="grid size-9 place-items-center rounded-xl border border-white/10 bg-[var(--panel)] text-[var(--cyan)]">
+                          <Bot aria-hidden="true" className="size-3.5" />
+                        </span>
+                        <span className="flex h-11 items-center gap-2 rounded-2xl rounded-tl-sm border border-white/10 bg-white/[.045] px-4">
+                          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                          <span className="mono-type text-[9px] font-bold uppercase tracking-[0.15em]">
+                            Thinking
+                          </span>
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
-                
-                {/* ── Invisible Anchor for Auto-Scrolling ── */}
-                <div ref={scrollRef} className="h-px w-full shrink-0" />
               </div>
 
-              {/* ── Compact Input Area ── */}
-              <div className="p-3 sm:p-4 border-t border-slate-200 bg-white shrink-0 z-10">
-                
-                {/* Suggestions */}
-                {messages.length === 0 && (
-                  <div className="flex flex-wrap gap-2 mb-3 sm:mb-4">
-                    {SUGGESTIONS.map(s => (
-                      <button 
-                        key={s} onClick={() => askAi(s)}
-                        className="px-3 py-1.5 sm:px-4 sm:py-1.5 rounded-full border border-slate-200 text-[11px] sm:text-xs font-bold text-slate-500 hover:border-[#0077B5] hover:text-[#0077B5] hover:bg-[#0077B5]/5 transition-all active:scale-95"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Input Box */}
-                <div className="relative group mx-auto">
-                  <input 
+              <form
+                onSubmit={handleSubmit}
+                className="relative z-10 shrink-0 border-t border-white/10 bg-black/15 p-3 sm:p-5"
+              >
+                <label htmlFor="portfolio-question" className="sr-only">
+                  Ask a question about Abuzar&apos;s portfolio
+                </label>
+                <div className="relative rounded-2xl border border-white/12 bg-white/[.045] p-1.5 transition focus-within:border-[rgba(200,255,90,.42)] focus-within:shadow-[0_0_0_4px_rgba(200,255,90,.05)]">
+                  <input
+                    id="portfolio-question"
                     type="text"
                     value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && askAi(input)}
-                    placeholder="Ask about my skills or projects..."
-                    className="w-full pl-4 pr-12 py-3 sm:py-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[#0077B5] focus:ring-2 focus:ring-[#0077B5]/10 transition-all text-sm text-slate-900 font-semibold placeholder:text-slate-400 placeholder:font-medium"
+                    onChange={(event) => setInput(event.target.value)}
+                    maxLength={500}
+                    autoComplete="off"
+                    aria-describedby="portfolio-question-note"
+                    placeholder="Ask about skills, projects, or availability..."
+                    className="h-12 w-full bg-transparent pl-3 pr-14 text-sm font-medium text-[var(--white)] outline-none placeholder:text-[var(--muted)]/70 sm:pl-4"
                   />
-                  <button 
-                    onClick={() => askAi(input)}
+                  <button
+                    type="submit"
                     disabled={!input.trim() || loading}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-[#0077B5] text-white rounded-lg hover:bg-[#00669c] disabled:opacity-40 transition-all shadow-md active:scale-95 flex items-center justify-center"
+                    aria-label="Send question"
+                    className="absolute right-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-xl bg-[var(--acid)] text-[var(--ink)] transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
                   >
-                    <Send className="w-4 h-4" />
+                    {loading ? (
+                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                    ) : (
+                      <Send aria-hidden="true" className="size-4" />
+                    )}
                   </button>
                 </div>
-              </div>
-
+                <div
+                  id="portfolio-question-note"
+                  className="mono-type mt-2 flex items-center justify-between gap-4 px-1 text-[8px] font-bold uppercase tracking-[0.13em] text-[var(--muted)] sm:text-[9px]"
+                >
+                  <span>Portfolio questions only · 500 character limit</span>
+                  <span className="hidden items-center gap-1.5 text-[var(--acid)] sm:flex">
+                    Press enter
+                    <ArrowUpRight aria-hidden="true" className="size-3" />
+                  </span>
+                </div>
+              </form>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </>

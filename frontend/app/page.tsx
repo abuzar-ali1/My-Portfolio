@@ -4,7 +4,7 @@ import Skills from "./Components/Skills";
 import Background from "./Components/Background";
 import Contact from "./Components/Contact";
 
-export default async function Home() {
+export default function Home() {
   return (
     <>
       <AboutHero />
