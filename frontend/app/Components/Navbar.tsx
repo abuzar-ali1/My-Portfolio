@@ -30,6 +30,7 @@ export default function Navbar() {
   const prefersReducedMotion = useReducedMotion();
 
   const navbarRef = useRef<HTMLElement>(null);
+  const navbarBarRef = useRef<HTMLDivElement>(null);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const activeLinkRef = useRef(DEFAULT_SECTION);
@@ -50,7 +51,7 @@ export default function Navbar() {
       setIsScrolled(window.scrollY > 24);
       setScrollProgress(totalHeight > 0 ? window.scrollY / totalHeight : 0);
 
-      const navbarHeight = navbarRef.current?.getBoundingClientRect().height ?? 68;
+      const navbarHeight = navbarBarRef.current?.getBoundingClientRect().height ?? 64;
       const focusLine = navbarHeight + Math.min(window.innerHeight * 0.28, 260);
       const sections = NAV_LINKS.map((link) => ({
         hash: link.href,
@@ -176,7 +177,7 @@ export default function Navbar() {
     setActiveLink(href);
     setMobileMenuOpen(false);
 
-    const navbarHeight = navbarRef.current?.getBoundingClientRect().height ?? 68;
+    const navbarHeight = navbarBarRef.current?.getBoundingClientRect().height ?? 64;
     const top =
       section.getBoundingClientRect().top +
       window.scrollY -
@@ -233,7 +234,7 @@ export default function Navbar() {
               : "border-white/9 shadow-[0_14px_48px_rgba(0,0,0,.24)]",
           )}
         >
-          <div className="flex h-16 items-center justify-between gap-3">
+          <div ref={navbarBarRef} className="flex h-16 items-center justify-between gap-3">
             <a
               href="#about"
               onClick={(event) => handleNavigation(event, "#about")}
@@ -272,13 +273,14 @@ export default function Navbar() {
                       "group relative isolate overflow-hidden rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors",
                       isActive
                         ? "text-[var(--ink)]"
-                        : "text-[var(--muted)] hover:text-[var(--white)]",
+                        : "text-[var(--muted)] hover:text-[var(--ink)]",
                     )}
+                    style={isActive ? { color: "#06080b" } : undefined}
                   >
                     {!isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 -z-10 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-[.16]"
+                        className="absolute inset-0 -z-10 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                         style={{ backgroundColor: linkAccent }}
                       />
                     )}
@@ -318,14 +320,15 @@ export default function Navbar() {
               <a
                 href="#contact"
                 onClick={(event) => handleNavigation(event, "#contact")}
-                className="ml-1 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[11px] font-black uppercase tracking-[0.08em] text-[var(--ink)] transition hover:-translate-y-0.5"
+                className="ml-1 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[11px] font-black uppercase tracking-[0.08em] text-black transition hover:-translate-y-0.5"
                 style={{
                   backgroundColor: activeAccent,
+                  color: "#000000",
                   boxShadow: `0 12px 34px ${activeAccent}22`,
                 }}
               >
                 Start a project
-                <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                <ArrowUpRight aria-hidden="true" className="size-3.5 text-black" />
               </a>
             </div>
 
@@ -375,7 +378,11 @@ export default function Navbar() {
                               ? "text-[var(--ink)]"
                               : "text-[var(--muted)] hover:bg-white/[.05] hover:text-[var(--white)]",
                           )}
-                          style={isActive ? { backgroundColor: linkAccent } : undefined}
+                          style={
+                            isActive
+                              ? { backgroundColor: linkAccent, color: "#06080b" }
+                              : undefined
+                          }
                         >
                           <span>{link.name}</span>
                           <span className="mono-type text-[10px] opacity-60">
