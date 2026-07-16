@@ -6,8 +6,6 @@ import {
   ArrowUpRight,
   Bot,
   Loader2,
-  MessageCircle,
-  PhoneCall,
   Send,
   Sparkles,
   User,
@@ -170,61 +168,60 @@ export default function AskPortfolio() {
 
   return (
     <>
-      <motion.a
-        href={WHATSAPP_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        initial={prefersReducedMotion ? false : { scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: prefersReducedMotion ? 0 : 0.12, duration: 0.35 }}
-        whileHover={prefersReducedMotion ? undefined : { y: -3, scale: 1.02 }}
-        whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-        aria-label={`Chat with Abuzar on WhatsApp at ${CONTACT_INFO.phone}`}
-        title="Chat on WhatsApp"
-        className="group fixed bottom-[5.25rem] right-4 z-[59] inline-flex h-14 items-center gap-2.5 rounded-full border border-white/25 bg-[#25D366] px-2.5 text-white shadow-[0_20px_60px_rgba(37,211,102,.32)] transition-shadow hover:shadow-[0_24px_72px_rgba(37,211,102,.48)] sm:bottom-[6.5rem] sm:right-6 sm:px-3"
-      >
-        <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-[#25D366]/20 [animation-duration:2.8s]" aria-hidden="true" />
-        <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-white/16 ring-1 ring-white/30">
-          <MessageCircle aria-hidden="true" className="size-5 text-white" strokeWidth={2.4} />
-          <PhoneCall aria-hidden="true" className="absolute size-2.5 text-white" strokeWidth={3} />
-        </span>
-        <span className="hidden pr-3 text-left sm:block">
-          <span className="mono-type block text-[8px] font-black uppercase tracking-[0.18em] text-white/70">
-            WhatsApp
+      <div className="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+        <motion.a
+          href={WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          initial={prefersReducedMotion ? false : { scale: 0.85, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: prefersReducedMotion ? 0 : 0.1, duration: 0.35 }}
+          whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.01 }}
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+          aria-label={`My WhatsApp: ${CONTACT_INFO.phone}`}
+          className="group relative inline-flex h-14 flex-row-reverse items-center overflow-hidden rounded-full border border-[rgba(37,211,102,.34)] bg-[rgba(6,8,11,.92)] p-1.5 text-white shadow-[0_18px_55px_rgba(37,211,102,.18)] backdrop-blur-xl transition-[border-color,box-shadow] duration-500 hover:border-[rgba(37,211,102,.72)] hover:shadow-[0_20px_65px_rgba(37,211,102,.34)]"
+        >
+          <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#25D366] to-[#128C7E] text-white shadow-[0_0_20px_rgba(37,211,102,.38)]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="size-5"
+            >
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+            </svg>
           </span>
-          <span className="mt-0.5 block text-xs font-black text-white">
-            Chat directly
+          <span className="mono-type max-w-0 overflow-hidden whitespace-nowrap text-[10px] font-black uppercase tracking-[0.15em] text-[#25D366] opacity-0 transition-all duration-500 group-hover:max-w-[10rem] group-hover:pl-3 group-hover:pr-2 group-hover:opacity-100 group-focus-visible:max-w-[10rem] group-focus-visible:pl-3 group-focus-visible:pr-2 group-focus-visible:opacity-100">
+            My WhatsApp
           </span>
-        </span>
-      </motion.a>
+        </motion.a>
 
-      <motion.button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setIsOpen(true)}
-        initial={prefersReducedMotion ? false : { scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-        whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        aria-controls="portfolio-assistant-dialog"
-        aria-label="Open Abuzar's portfolio assistant"
-        className="group fixed bottom-4 right-4 z-[60] inline-flex h-14 items-center gap-3 rounded-full border border-white/12 bg-[rgba(6,8,11,.88)] px-2.5 text-[var(--white)] shadow-[0_20px_70px_rgba(0,0,0,.42)] backdrop-blur-xl sm:bottom-6 sm:right-6 sm:h-16 sm:px-3"
-      >
-        <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-[var(--acid)] text-[var(--ink)] sm:size-10">
-          <Bot aria-hidden="true" className="size-4 sm:size-5" />
-          <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-[var(--ink)] bg-[var(--cyan)]" />
-        </span>
-        <span className="hidden pr-3 text-left sm:block">
-          <span className="mono-type block text-[8px] font-bold uppercase tracking-[0.18em] text-[var(--acid)]">
-            Portfolio AI
+        <motion.button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setIsOpen(true)}
+          initial={prefersReducedMotion ? false : { scale: 0.85, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.01 }}
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls="portfolio-assistant-dialog"
+          aria-label="Ask to My AI"
+          className="group relative inline-flex h-14 flex-row-reverse items-center overflow-hidden rounded-full border border-[rgba(200,255,90,.3)] bg-[rgba(6,8,11,.92)] p-1.5 text-[var(--white)] shadow-[0_18px_55px_rgba(200,255,90,.14)] backdrop-blur-xl transition-[border-color,box-shadow] duration-500 hover:border-[rgba(200,255,90,.68)] hover:shadow-[0_20px_65px_rgba(200,255,90,.26)]"
+        >
+          <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[var(--acid)] to-[var(--cyan)] text-[var(--ink)] shadow-[0_0_20px_rgba(200,255,90,.3)]">
+            <Bot aria-hidden="true" className="size-5" />
+            <span className="absolute -right-0.5 -top-0.5 flex size-3">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-65" />
+              <span className="relative inline-flex size-full rounded-full border-2 border-[var(--ink)] bg-emerald-500" />
+            </span>
           </span>
-          <span className="mt-0.5 block text-xs font-bold text-[var(--white)]">
-            Ask about my work
+          <span className="mono-type max-w-0 overflow-hidden whitespace-nowrap text-[10px] font-black uppercase tracking-[0.15em] text-[var(--acid)] opacity-0 transition-all duration-500 group-hover:max-w-[10rem] group-hover:pl-3 group-hover:pr-2 group-hover:opacity-100 group-focus-visible:max-w-[10rem] group-focus-visible:pl-3 group-focus-visible:pr-2 group-focus-visible:opacity-100">
+            Ask to My AI
           </span>
-        </span>
-      </motion.button>
+        </motion.button>
+      </div>
 
       <AnimatePresence>
         {isOpen && (
