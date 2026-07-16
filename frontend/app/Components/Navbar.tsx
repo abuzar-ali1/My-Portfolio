@@ -37,6 +37,7 @@ export default function Navbar() {
   const isClickingRef = useRef(false);
   const scrollTargetRef = useRef<string | null>(null);
   const releaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const compactScrollFrameRef = useRef<number | null>(null);
 
   const activeAccent = SECTION_ACCENTS[activeLink] ?? SECTION_ACCENTS[DEFAULT_SECTION];
 
@@ -161,13 +162,16 @@ export default function Navbar() {
   useEffect(
     () => () => {
       if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
+      if (compactScrollFrameRef.current) {
+        window.cancelAnimationFrame(compactScrollFrameRef.current);
+      }
     },
     [],
   );
 
-  const scrollToSection = (href: string) => {
-    const section = document.getElementById(href.slice(1));
-    if (!section) return;
+  const scrollToSection = (href: string, targetId?: string) => {
+    const target = document.getElementById(targetId ?? href.slice(1));
+    if (!target) return;
 
     if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
 
@@ -177,17 +181,37 @@ export default function Navbar() {
     setActiveLink(href);
     setMobileMenuOpen(false);
 
-    const navbarHeight = navbarBarRef.current?.getBoundingClientRect().height ?? 64;
-    const top =
-      section.getBoundingClientRect().top +
-      window.scrollY -
-      navbarHeight -
-      24;
+    const performScroll = () => {
+      const navbarHeight =
+        navbarBarRef.current?.getBoundingClientRect().height ?? 64;
+      const top =
+        target.getBoundingClientRect().top +
+        window.scrollY -
+        navbarHeight -
+        24;
 
-    window.scrollTo({
-      top: Math.max(0, top),
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-    });
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    };
+
+    const isCompactViewport = window.matchMedia("(max-width: 1279px)").matches;
+
+    if (isCompactViewport) {
+      if (compactScrollFrameRef.current) {
+        window.cancelAnimationFrame(compactScrollFrameRef.current);
+      }
+      compactScrollFrameRef.current = window.requestAnimationFrame(() => {
+        compactScrollFrameRef.current = window.requestAnimationFrame(() => {
+          compactScrollFrameRef.current = null;
+          performScroll();
+        });
+      });
+    } else {
+      performScroll();
+    }
+
     window.history.pushState(null, "", href);
 
     releaseTimerRef.current = setTimeout(() => {
@@ -258,7 +282,7 @@ export default function Navbar() {
               </span>
             </a>
 
-            <div className="hidden items-center gap-1 rounded-full border border-white/8 bg-white/[.035] p-1 lg:flex">
+            <div className="hidden items-center gap-1 rounded-full border border-white/8 bg-white/[.035] p-1 xl:flex">
               {NAV_LINKS.map((link) => {
                 const isActive = activeLink === link.href;
                 const linkAccent = SECTION_ACCENTS[link.href] ?? activeAccent;
@@ -298,7 +322,7 @@ export default function Navbar() {
               })}
             </div>
 
-            <div className="hidden items-center gap-2 lg:flex">
+            <div className="hidden items-center gap-2 xl:flex">
               <a
                 href={CONTACT_INFO.github}
                 target="_blank"
@@ -332,21 +356,38 @@ export default function Navbar() {
               </a>
             </div>
 
-            <button
-              ref={mobileToggleRef}
-              type="button"
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-site-menu"
-              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-              onClick={() => setMobileMenuOpen((open) => !open)}
-              className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-[var(--white)] transition hover:bg-white/[.08] lg:hidden"
-            >
-              {mobileMenuOpen ? (
-                <X aria-hidden="true" className="size-5" />
-              ) : (
-                <Menu aria-hidden="true" className="size-5" />
-              )}
-            </button>
+            <div className="flex shrink-0 items-center gap-2 xl:hidden">
+              <a
+                href="#contact"
+                onClick={(event) => {
+                  event.preventDefault();
+                  scrollToSection("#contact", "contact-form");
+                }}
+                aria-label="Start a project and go to the contact form"
+                aria-current={activeLink === "#contact" ? "location" : undefined}
+                className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-xl px-3 text-[10px] font-black uppercase tracking-[0.06em] text-black transition-transform active:scale-95 sm:rounded-full sm:px-4"
+                style={{ backgroundColor: activeAccent, color: "#000000" }}
+              >
+                <span className="hidden sm:inline">Start a project</span>
+                <ArrowUpRight aria-hidden="true" className="size-3.5 text-black" />
+              </a>
+
+              <button
+                ref={mobileToggleRef}
+                type="button"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-site-menu"
+                aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                onClick={() => setMobileMenuOpen((open) => !open)}
+                className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-[var(--white)] transition hover:bg-white/[.08]"
+              >
+                {mobileMenuOpen ? (
+                  <X aria-hidden="true" className="size-5" />
+                ) : (
+                  <Menu aria-hidden="true" className="size-5" />
+                )}
+              </button>
+            </div>
           </div>
 
           <AnimatePresence initial={false}>
@@ -358,7 +399,7 @@ export default function Navbar() {
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="overflow-hidden lg:hidden"
+                className="overflow-hidden xl:hidden"
               >
                 <div className="border-t border-white/8 pb-3 pt-3">
                   <div className="grid gap-1">
@@ -416,12 +457,15 @@ export default function Navbar() {
                     </div>
                     <a
                       href="#contact"
-                      onClick={(event) => handleNavigation(event, "#contact")}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        scrollToSection("#contact", "contact-form");
+                      }}
                       className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[11px] font-black uppercase tracking-[0.08em] text-[var(--ink)] transition-colors duration-500"
-                      style={{ backgroundColor: activeAccent }}
+                      style={{ backgroundColor: activeAccent, color: "#000000" }}
                     >
-                      Let&apos;s talk
-                      <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                      Start a project
+                      <ArrowUpRight aria-hidden="true" className="size-3.5 text-black" />
                     </a>
                   </div>
                 </div>

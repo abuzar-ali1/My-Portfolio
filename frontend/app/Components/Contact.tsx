@@ -238,6 +238,7 @@ export default function Contact() {
             </div>
 
             <form
+              id="contact-form"
               ref={formRef}
               onSubmit={handleSubmit}
               aria-busy={isSubmitting}
