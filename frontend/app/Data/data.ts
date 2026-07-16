@@ -151,7 +151,7 @@ export const QUICK_STATS = [
 
 export const CONTACT_INFO = {
   email: "abuzarali.dev@gmail.com",
-  phone: "+92 337 2595592",
+  phone: "+92 342 3164979",
   location: "Lahore, Punjab",
   github: "https://github.com/abuzar-ali1",
   linkedin: "https://www.linkedin.com/in/abuzar-ali01/",

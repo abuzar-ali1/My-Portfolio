@@ -6,12 +6,15 @@ import {
   ArrowUpRight,
   Bot,
   Loader2,
+  MessageCircle,
+  PhoneCall,
   Send,
   Sparkles,
   User,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CONTACT_INFO } from "../Data/data";
 
 const SUGGESTIONS = [
   "Which project best shows your skills?",
@@ -37,6 +40,10 @@ const FOCUSABLE_ELEMENTS = [
   "textarea:not([disabled])",
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
+
+const WHATSAPP_URL = `https://wa.me/${CONTACT_INFO.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+  "Hi Abuzar, I visited your portfolio and would like to connect with you.",
+)}`;
 
 export default function AskPortfolio() {
   const [isOpen, setIsOpen] = useState(false);
@@ -163,6 +170,34 @@ export default function AskPortfolio() {
 
   return (
     <>
+      <motion.a
+        href={WHATSAPP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        initial={prefersReducedMotion ? false : { scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ delay: prefersReducedMotion ? 0 : 0.12, duration: 0.35 }}
+        whileHover={prefersReducedMotion ? undefined : { y: -3, scale: 1.02 }}
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+        aria-label={`Chat with Abuzar on WhatsApp at ${CONTACT_INFO.phone}`}
+        title="Chat on WhatsApp"
+        className="group fixed bottom-[5.25rem] right-4 z-[59] inline-flex h-14 items-center gap-2.5 rounded-full border border-white/25 bg-[#25D366] px-2.5 text-white shadow-[0_20px_60px_rgba(37,211,102,.32)] transition-shadow hover:shadow-[0_24px_72px_rgba(37,211,102,.48)] sm:bottom-[6.5rem] sm:right-6 sm:px-3"
+      >
+        <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-[#25D366]/20 [animation-duration:2.8s]" aria-hidden="true" />
+        <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-white/16 ring-1 ring-white/30">
+          <MessageCircle aria-hidden="true" className="size-5 text-white" strokeWidth={2.4} />
+          <PhoneCall aria-hidden="true" className="absolute size-2.5 text-white" strokeWidth={3} />
+        </span>
+        <span className="hidden pr-3 text-left sm:block">
+          <span className="mono-type block text-[8px] font-black uppercase tracking-[0.18em] text-white/70">
+            WhatsApp
+          </span>
+          <span className="mt-0.5 block text-xs font-black text-white">
+            Chat directly
+          </span>
+        </span>
+      </motion.a>
+
       <motion.button
         ref={triggerRef}
         type="button"
