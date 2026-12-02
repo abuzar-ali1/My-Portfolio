@@ -1,5 +1,28 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Portfolio chatbot
+
+The chat UI calls the Django `POST /api/ask_portfolio/` endpoint. The default API
+URL is `https://my-portfolio-k9q5.onrender.com`; set `NEXT_PUBLIC_DJANGO_API_URL`
+in `frontend/.env` to override it (for example, `http://localhost:8000`). Public
+Next.js environment variables take effect when the frontend is built.
+
+Set `GROQ_API_KEY` in `backend/.env` for local development and in the Render
+service environment for production. Never put this key in a `NEXT_PUBLIC_`
+variable. `GROQ_MODEL` optionally overrides the default `openai/gpt-oss-20b`;
+choose a text model available to the same Groq account. Local `.env` values do
+not override environment variables set by the host.
+
+Run the backend with `python manage.py runserver` from `backend`, after installing
+`requirements.txt`. Run `python manage.py test myproject` there for API regression
+tests. From `frontend`, run `npm test` (Node.js 22.6+), `npm run lint`, and
+`npm run build` to check the client and production build.
+
+After pushing `main`, check the connected Vercel and Render deployments. Both
+services must finish deploying before verifying the full chatbot. The client
+allows 90 seconds for a sleeping Render service to wake up; provider requests
+have a 20 second timeout and return recoverable errors without provider details.
+
 ## Getting Started
 
 First, run the development server:

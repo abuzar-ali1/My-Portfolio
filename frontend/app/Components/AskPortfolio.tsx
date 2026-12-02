@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { askPortfolio } from "@/lib/portfolio-chat";
 import { CONTACT_INFO } from "../Data/data";
 
 const SUGGESTIONS = [
@@ -24,11 +25,7 @@ const SUGGESTIONS = [
 interface Message {
   role: "user" | "ai";
   content: string;
-}
-
-interface PortfolioResponse {
-  answer?: unknown;
-  error?: unknown;
+  isError?: boolean;
 }
 
 const FOCUSABLE_ELEMENTS = [
@@ -54,6 +51,7 @@ export default function AskPortfolio() {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const messagesViewportRef = useRef<HTMLDivElement>(null);
+  const requestPendingRef = useRef(false);
 
   useEffect(() => {
     const viewport = messagesViewportRef.current;
@@ -119,7 +117,8 @@ export default function AskPortfolio() {
 
   const askAi = async (query: string) => {
     const trimmedQuery = query.trim();
-    if (!trimmedQuery || loading) return;
+    if (!trimmedQuery || requestPendingRef.current) return;
+    requestPendingRef.current = true;
 
     setMessages((previous) => [
       ...previous,
@@ -129,34 +128,34 @@ export default function AskPortfolio() {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_DJANGO_API_URL}/api/ask_portfolio/`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: trimmedQuery }),
-        },
+      const answer = await askPortfolio(
+        trimmedQuery,
+        messages
+          .filter((message) => !message.isError)
+          .map((message) => ({
+            role: message.role === "ai" ? "assistant" : "user",
+            content: message.content,
+          })),
       );
-      const data = (await response.json()) as PortfolioResponse;
-
-      if (!response.ok || data.error || typeof data.answer !== "string") {
-        throw new Error("Portfolio assistant request failed");
-      }
 
       setMessages((previous) => [
         ...previous,
-        { role: "ai", content: data.answer as string },
+        { role: "ai", content: answer },
       ]);
-    } catch {
+    } catch (error) {
       setMessages((previous) => [
         ...previous,
         {
           role: "ai",
+          isError: true,
           content:
-            "I could not reach the portfolio service just now. You can still contact me directly from the contact section.",
+            error instanceof Error
+              ? error.message
+              : "The assistant could not answer just now. Please try again.",
         },
       ]);
     } finally {
+      requestPendingRef.current = false;
       setLoading(false);
     }
   };
